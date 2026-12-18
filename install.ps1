@@ -59,11 +59,16 @@ function Install-NixSuite {
     $run = "`"$dir\app\server.js`" --app `"--data=$dir\data`""
     # Shell.Application يدعم المسارات العربية، بعكس WScript.Shell
     $sh = New-Object -ComObject Shell.Application
+    # اختصاران: البرنامج، ونقطة البيع (نفس البرنامج في نافذة POS مستقلة)
+    $links = @(@{ Name = 'NixSuite.lnk'; Args = $run; Icon = 'icon.ico' },
+      @{ Name = 'NixSuite POS.lnk'; Args = "`"$dir\app\server.js`" --app --pos `"--data=$dir\data`""; Icon = 'pos.ico' })
     foreach ($folder in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')) {
-      [IO.File]::WriteAllBytes((Join-Path $folder 'NixSuite.lnk'), @())
-      $s = $sh.NameSpace($folder).ParseName('NixSuite.lnk').GetLink
-      $s.Path = "$dir\node\node.exe"; $s.Arguments = $run; $s.WorkingDirectory = "$dir\app"; $s.SetIconLocation("$dir\app\icon.ico", 0); $s.ShowCommand = 7
-      $s.Save()
+      foreach ($l in $links) {
+        [IO.File]::WriteAllBytes((Join-Path $folder $l.Name), @())
+        $s = $sh.NameSpace($folder).ParseName($l.Name).GetLink
+        $s.Path = "$dir\node\node.exe"; $s.Arguments = $l.Args; $s.WorkingDirectory = "$dir\app"; $s.SetIconLocation("$dir\app\$($l.Icon)", 0); $s.ShowCommand = 7
+        $s.Save()
+      }
     }
     $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NixSuite'
     [void](New-Item $k -Force)
